@@ -231,7 +231,7 @@ func (sm *SubtitleManager) uploadMultipleFiles() {
 		}
 
 		if result.Error != 0 && result.Error != 200 {
-			dialog.ShowError(fmt.Errorf(result.Msg), sm.window)
+			dialog.ShowError(fmt.Errorf("%s", result.Msg), sm.window)
 			return
 		}
 
@@ -332,7 +332,7 @@ func (sm *SubtitleManager) uploadVideo(localPath string) error {
 	}
 
 	if result.Error != 0 && result.Error != 200 {
-		return fmt.Errorf(result.Msg)
+		return fmt.Errorf("%s", result.Msg)
 	}
 
 	sm.videoUrl = result.Data.FilePath
@@ -379,7 +379,7 @@ func (sm *SubtitleManager) uploadAudio() error {
 	}
 
 	if result.Error != 0 && result.Error != 200 {
-		return fmt.Errorf(result.Msg)
+		return fmt.Errorf("%s", result.Msg)
 	}
 
 	sm.uploadedAudioURL = result.Data.FilePath
@@ -517,7 +517,7 @@ func (sm *SubtitleManager) StartTask() error {
 	}
 
 	if result.Error != 0 && result.Error != 200 {
-		return fmt.Errorf(result.Msg)
+		return fmt.Errorf("%s", result.Msg)
 	}
 
 	// 开始轮询任务状态

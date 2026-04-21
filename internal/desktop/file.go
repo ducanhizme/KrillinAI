@@ -155,7 +155,7 @@ func (fm *FileManager) uploadFile(filePath, fileName string) error {
 	}
 
 	if result.Error != 0 && result.Error != 200 {
-		return fmt.Errorf(result.Msg)
+		return fmt.Errorf("%s", result.Msg)
 	}
 
 	fm.files = append(fm.files, result.Data.FilePath)
@@ -213,7 +213,7 @@ func (fm *FileManager) uploadMultipleFiles(filePaths []string, fileNames []strin
 	}
 
 	if result.Error != 0 && result.Error != 200 {
-		return fmt.Errorf(result.Msg)
+		return fmt.Errorf("%s", result.Msg)
 	}
 
 	fm.files = append(fm.files, result.Data.FilePath...)
