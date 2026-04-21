@@ -41,9 +41,12 @@
             access_key_id = ""
             access_key_secret = ""
             app_key= ""
+    [transcribe.gemini]
+        api_key = ""
+        model = "gemini-2.5-flash"
 
 [tts]
-    provider = "aliyun" # 可选值：openai,aliyun,edge-tts
+    provider = "aliyun" # 可选值：openai,aliyun,edge-tts,gemini
     [tts.openai]
         base_url = ""
         api_key = ""
@@ -57,3 +60,6 @@
             access_key_id = ""
             access_key_secret = ""
             app_key= ""
+    [tts.gemini]
+        api_key = ""
+        model = "gemini-2.5-flash"

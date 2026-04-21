@@ -58,6 +58,11 @@ type AliyunTranscribeConfig struct {
 	Speech AliyunSpeechConfig `toml:"speech"`
 }
 
+type GeminiConfig struct {
+	ApiKey string `toml:"api_key"`
+	Model  string `toml:"model"`
+}
+
 type Transcribe struct {
 	Provider              string                 `toml:"provider"`
 	EnableGpuAcceleration bool                   `toml:"enable_gpu_acceleration"`
@@ -66,6 +71,7 @@ type Transcribe struct {
 	Whisperkit            LocalModelConfig       `toml:"whisperkit"`
 	Whispercpp            LocalModelConfig       `toml:"whispercpp"`
 	Aliyun                AliyunTranscribeConfig `toml:"aliyun"`
+	Gemini                GeminiConfig           `toml:"gemini"`
 }
 
 type AliyunTtsConfig struct {
@@ -77,6 +83,7 @@ type Tts struct {
 	Provider string                 `toml:"provider"`
 	Openai   OpenaiCompatibleConfig `toml:"openai"`
 	Aliyun   AliyunTtsConfig        `toml:"aliyun"`
+	Gemini   GeminiConfig           `toml:"gemini"`
 }
 
 type OpenAiWhisper struct {
@@ -123,11 +130,17 @@ var Conf = Config{
 		Whispercpp: LocalModelConfig{
 			Model: "large-v2",
 		},
+		Gemini: GeminiConfig{
+			Model: "gemini-2.5-flash",
+		},
 	},
 	Tts: Tts{
 		Provider: "openai",
 		Openai: OpenaiCompatibleConfig{
 			Model: "gpt-4o-mini-tts",
+		},
+		Gemini: GeminiConfig{
+			Model: "gemini-2.5-flash",
 		},
 	},
 }
@@ -163,6 +176,10 @@ func validateConfig() error {
 	case "aliyun":
 		if Conf.Transcribe.Aliyun.Speech.AccessKeyId == "" || Conf.Transcribe.Aliyun.Speech.AccessKeySecret == "" || Conf.Transcribe.Aliyun.Speech.AppKey == "" {
 			return errors.New("使用阿里云语音服务需要配置相关密钥")
+		}
+	case "gemini":
+		if Conf.Transcribe.Gemini.ApiKey == "" {
+			return errors.New("使用Gemini转录服务需要配置 Gemini API Key")
 		}
 	default:
 		return errors.New("不支持的转录提供商")

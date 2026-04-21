@@ -3,16 +3,13 @@ package handler
 import (
 	"krillin-ai/config"
 	"krillin-ai/internal/response"
-	"krillin-ai/log"
+	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"go.uber.org/zap"
 )
 
-// 全局变量，用于标记配置是否需要重新初始化
 var configUpdated bool
 
-// ConfigRequest 定义前端发送的配置数据结构
 type ConfigRequest struct {
 	App struct {
 		SegmentDuration       int    `json:"segmentDuration"`
@@ -61,6 +58,10 @@ type ConfigRequest struct {
 				AppKey          string `json:"appKey"`
 			} `json:"speech"`
 		} `json:"aliyun"`
+		Gemini struct {
+			ApiKey string `json:"apiKey"`
+			Model  string `json:"model"`
+		} `json:"gemini"`
 	} `json:"transcribe"`
 	Tts struct {
 		Provider string `json:"provider"`
@@ -81,14 +82,14 @@ type ConfigRequest struct {
 				AppKey          string `json:"appKey"`
 			} `json:"speech"`
 		} `json:"aliyun"`
+		Gemini struct {
+			ApiKey string `json:"apiKey"`
+			Model  string `json:"model"`
+		} `json:"gemini"`
 	} `json:"tts"`
 }
 
-// GetConfig 获取当前配置
-func (h Handler) GetConfig(c *gin.Context) {
-	log.GetLogger().Info("获取配置信息")
-
-	// 转换配置为前端需要的格式
+func (h *Handler) GetConfig(c *gin.Context) {
 	configResponse := ConfigRequest{
 		App: struct {
 			SegmentDuration       int    `json:"segmentDuration"`
@@ -125,7 +126,6 @@ func (h Handler) GetConfig(c *gin.Context) {
 		},
 	}
 
-	// 转录配置
 	configResponse.Transcribe.Provider = config.Conf.Transcribe.Provider
 	configResponse.Transcribe.EnableGpuAcceleration = config.Conf.Transcribe.EnableGpuAcceleration
 	configResponse.Transcribe.Openai.BaseUrl = config.Conf.Transcribe.Openai.BaseUrl
@@ -140,8 +140,9 @@ func (h Handler) GetConfig(c *gin.Context) {
 	configResponse.Transcribe.Aliyun.Speech.AccessKeyId = config.Conf.Transcribe.Aliyun.Speech.AccessKeyId
 	configResponse.Transcribe.Aliyun.Speech.AccessKeySecret = config.Conf.Transcribe.Aliyun.Speech.AccessKeySecret
 	configResponse.Transcribe.Aliyun.Speech.AppKey = config.Conf.Transcribe.Aliyun.Speech.AppKey
+	configResponse.Transcribe.Gemini.ApiKey = config.Conf.Transcribe.Gemini.ApiKey
+	configResponse.Transcribe.Gemini.Model = config.Conf.Transcribe.Gemini.Model
 
-	// TTS配置
 	configResponse.Tts.Provider = config.Conf.Tts.Provider
 	configResponse.Tts.Openai.BaseUrl = config.Conf.Tts.Openai.BaseUrl
 	configResponse.Tts.Openai.ApiKey = config.Conf.Tts.Openai.ApiKey
@@ -152,36 +153,33 @@ func (h Handler) GetConfig(c *gin.Context) {
 	configResponse.Tts.Aliyun.Speech.AccessKeyId = config.Conf.Tts.Aliyun.Speech.AccessKeyId
 	configResponse.Tts.Aliyun.Speech.AccessKeySecret = config.Conf.Tts.Aliyun.Speech.AccessKeySecret
 	configResponse.Tts.Aliyun.Speech.AppKey = config.Conf.Tts.Aliyun.Speech.AppKey
+	configResponse.Tts.Gemini.ApiKey = config.Conf.Tts.Gemini.ApiKey
+	configResponse.Tts.Gemini.Model = config.Conf.Tts.Gemini.Model
 
-	response.R(c, response.Response{
-		Error: 0,
-		Msg:   "获取配置成功",
+	c.JSON(http.StatusOK, response.Response{
+		Error:  0,
+		Msg:   "success",
 		Data:  configResponse,
 	})
 }
 
-// UpdateConfig 更新配置
-func (h Handler) UpdateConfig(c *gin.Context) {
+func (h *Handler) UpdateConfig(c *gin.Context) {
 	var req ConfigRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		log.GetLogger().Error("UpdateConfig ShouldBindJSON err", zap.Error(err))
-		response.R(c, response.Response{
-			Error: -1,
-			Msg:   "参数错误: " + err.Error(),
+		c.JSON(http.StatusBadRequest, response.Response{
+			Error:  -1,
+			Msg:   "invalid request",
 			Data:  nil,
 		})
 		return
 	}
 
-	log.GetLogger().Info("更新配置信息")
-
-	// 更新配置备份，确保桌面应用能检测到配置变化
 	config.ConfigBackup = config.Conf
 
-	// 标记配置已更新，需要重新初始化服务
+	// 更新标记为已更新
 	configUpdated = true
 
-	// 更新应用配置
+	// 更新配置
 	config.Conf.App.SegmentDuration = req.App.SegmentDuration
 	config.Conf.App.TranscribeParallelNum = req.App.TranscribeParallelNum
 	config.Conf.App.TranslateParallelNum = req.App.TranslateParallelNum
@@ -194,12 +192,12 @@ func (h Handler) UpdateConfig(c *gin.Context) {
 	config.Conf.Server.Host = req.Server.Host
 	config.Conf.Server.Port = req.Server.Port
 
-	// 更新LLM配置
+	// 更新 LLM 配置
 	config.Conf.Llm.BaseUrl = req.Llm.BaseUrl
 	config.Conf.Llm.ApiKey = req.Llm.ApiKey
 	config.Conf.Llm.Model = req.Llm.Model
 
-	// 更新转录配置
+	// 更新转写配置
 	config.Conf.Transcribe.Provider = req.Transcribe.Provider
 	config.Conf.Transcribe.EnableGpuAcceleration = req.Transcribe.EnableGpuAcceleration
 	config.Conf.Transcribe.Openai.BaseUrl = req.Transcribe.Openai.BaseUrl
@@ -214,8 +212,10 @@ func (h Handler) UpdateConfig(c *gin.Context) {
 	config.Conf.Transcribe.Aliyun.Speech.AccessKeyId = req.Transcribe.Aliyun.Speech.AccessKeyId
 	config.Conf.Transcribe.Aliyun.Speech.AccessKeySecret = req.Transcribe.Aliyun.Speech.AccessKeySecret
 	config.Conf.Transcribe.Aliyun.Speech.AppKey = req.Transcribe.Aliyun.Speech.AppKey
+	config.Conf.Transcribe.Gemini.ApiKey = req.Transcribe.Gemini.ApiKey
+	config.Conf.Transcribe.Gemini.Model = req.Transcribe.Gemini.Model
 
-	// 更新TTS配置
+	// 更新 TTS 配置
 	config.Conf.Tts.Provider = req.Tts.Provider
 	config.Conf.Tts.Openai.BaseUrl = req.Tts.Openai.BaseUrl
 	config.Conf.Tts.Openai.ApiKey = req.Tts.Openai.ApiKey
@@ -226,35 +226,34 @@ func (h Handler) UpdateConfig(c *gin.Context) {
 	config.Conf.Tts.Aliyun.Speech.AccessKeyId = req.Tts.Aliyun.Speech.AccessKeyId
 	config.Conf.Tts.Aliyun.Speech.AccessKeySecret = req.Tts.Aliyun.Speech.AccessKeySecret
 	config.Conf.Tts.Aliyun.Speech.AppKey = req.Tts.Aliyun.Speech.AppKey
+	config.Conf.Tts.Gemini.ApiKey = req.Tts.Gemini.ApiKey
+	config.Conf.Tts.Gemini.Model = req.Tts.Gemini.Model
 
 	// 验证配置
 	if err := config.CheckConfig(); err != nil {
-		log.GetLogger().Error("配置验证失败", zap.Error(err))
-		// 恢复原配置
-		config.Conf = config.ConfigBackup
-		response.R(c, response.Response{
-			Error: -1,
-			Msg:   "配置验证失败: " + err.Error(),
+		c.JSON(http.StatusBadRequest, response.Response{
+			Error:  -1,
+			Msg:   err.Error(),
 			Data:  nil,
 		})
+		// 还原配置
+		config.Conf = config.ConfigBackup
 		return
 	}
 
 	// 保存配置到文件
 	if err := config.SaveConfig(); err != nil {
-		log.GetLogger().Error("保存配置失败", zap.Error(err))
-		response.R(c, response.Response{
-			Error: -1,
-			Msg:   "保存配置失败: " + err.Error(),
+		c.JSON(http.StatusInternalServerError, response.Response{
+			Error:  -1,
+			Msg:   "failed to save config",
 			Data:  nil,
 		})
 		return
 	}
 
-	log.GetLogger().Info("配置更新成功")
-	response.R(c, response.Response{
-		Error: 0,
-		Msg:   "配置更新成功",
+	c.JSON(http.StatusOK, response.Response{
+		Error:  0,
+		Msg:   "success",
 		Data:  nil,
 	})
 }

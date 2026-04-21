@@ -11,6 +11,7 @@ import (
 	"krillin-ai/pkg/whispercpp"
 	"krillin-ai/pkg/whisperkit"
 	"krillin-ai/pkg/localtts"
+	"krillin-ai/pkg/gemini"
 
 	"go.uber.org/zap"
 )
@@ -44,6 +45,8 @@ func NewService() *Service {
 			return nil
 		}
 		transcriber = cc
+	case "gemini":
+		transcriber = gemini.NewClient(config.Conf.Transcribe.Gemini.ApiKey, config.Conf.Transcribe.Gemini.Model, config.Conf.App.Proxy)
 	}
 	log.GetLogger().Info("当前选择的转录源： ", zap.String("transcriber", config.Conf.Transcribe.Provider))
 
@@ -56,6 +59,8 @@ func NewService() *Service {
 		ttsClient = aliyun.NewTtsClient(config.Conf.Tts.Aliyun.Speech.AccessKeyId, config.Conf.Tts.Aliyun.Speech.AccessKeySecret, config.Conf.Tts.Aliyun.Speech.AppKey)
 	case "edge-tts":
 		ttsClient = localtts.NewEdgeTtsClient()
+	case "gemini":
+		ttsClient = gemini.NewClient(config.Conf.Tts.Gemini.ApiKey, config.Conf.Tts.Gemini.Model, config.Conf.App.Proxy)
 	}
 
 	return &Service{
